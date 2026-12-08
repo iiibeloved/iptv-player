@@ -1,0 +1,68 @@
+name: Sync IPTV Player APKs from upstream
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Upstream tag to mirror (leave empty for latest)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch upstream release metadata
+        id: upstream
+        run: |
+          set -euo pipefail
+          TAG="${{ inputs.tag }}"
+          if [ -z "$TAG" ]; then
+            curl -fsSL https://api.github.com/repos/cqshushu/iptv-player/releases/latest -o release.json
+          else
+            curl -fsSL "https://api.github.com/repos/cqshushu/iptv-player/releases/tags/${TAG}" -o release.json
+          fi
+          jq -r '.tag_name' release.json > tag.txt
+          jq -r '.body // ""' release.json > notes.md
+          echo "tag=$(cat tag.txt)" >> "$GITHUB_OUTPUT"
+          echo "Upstream tag: $(cat tag.txt)"
+
+      - name: Download TV + mobile APKs
+        run: |
+          set -euo pipefail
+          mkdir -p apks
+          NAMES=$(jq -r '.assets[].name' release.json | grep -E 'armv8-(tv|mobile)\.apk$' || true)
+          COUNT=$(printf '%s\n' "$NAMES" | grep -c . || true)
+          if [ "$COUNT" -ne 2 ]; then
+            echo "Expected exactly 2 armv8 APKs, found: $COUNT" >&2
+            exit 1
+          fi
+          while IFS= read -r name; do
+            [ -z "$name" ] && continue
+            id=$(jq -r --arg n "$name" '.assets[] | select(.name == $n) | .id' release.json)
+            curl -fsSL -H 'Accept: application/octet-stream' \
+              -o "apks/$name" \
+              "https://api.github.com/repos/cqshushu/iptv-player/releases/assets/$id"
+          done <<< "$NAMES"
+          ls -lh apks
+          for f in apks/*.apk; do
+            [ "$(stat -c %s "$f")" -gt 1000000 ] || { echo "Suspiciously small: $f" >&2; exit 1; }
+          done
+
+      - name: Publish release in this fork
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG=$(cat tag.txt)
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
+          fi
+          gh release create "$TAG" apks/*.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "$TAG" \
+            --notes-file notes.md
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,assets
