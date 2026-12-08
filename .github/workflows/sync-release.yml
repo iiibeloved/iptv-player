@@ -34,19 +34,26 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p apks
-          NAMES=$(jq -r '.assets[].name' release.json | grep -E 'armv8-(tv|mobile)\.apk$' || true)
-          COUNT=$(printf '%s\n' "$NAMES" | grep -c . || true)
-          if [ "$COUNT" -ne 2 ]; then
-            echo "Expected exactly 2 armv8 APKs, found: $COUNT" >&2
-            exit 1
-          fi
-          while IFS= read -r name; do
-            [ -z "$name" ] && continue
+          for kind in tv mobile; do
+            suffix="-$kind.apk"
+            name=$(jq -r --arg s "$suffix" '.assets[].name | select(endswith($s)) | select(contains("armv8"))' release.json | head -n 1)
+            if [ -z "$name" ]; then
+              name=$(jq -r --arg s "$suffix" '.assets[].name | select(endswith($s))' release.json | head -n 1)
+            fi
+            if [ -z "$name" ]; then
+              echo "No APK found for $kind" >&2
+              exit 1
+            fi
             id=$(jq -r --arg n "$name" '.assets[] | select(.name == $n) | .id' release.json)
             curl -fsSL -H 'Accept: application/octet-stream' \
               -o "apks/$name" \
               "https://api.github.com/repos/cqshushu/iptv-player/releases/assets/$id"
-          done <<< "$NAMES"
+          done
+          COUNT=$(find apks -maxdepth 1 -name '*.apk' | wc -l)
+          if [ "$COUNT" -ne 2 ]; then
+            echo "Expected exactly 2 APKs, found: $COUNT" >&2
+            exit 1
+          fi
           ls -lh apks
           for f in apks/*.apk; do
             [ "$(stat -c %s "$f")" -gt 1000000 ] || { echo "Suspiciously small: $f" >&2; exit 1; }
