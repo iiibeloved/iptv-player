@@ -12,11 +12,11 @@ on:
       upstream_repo:
         description: 上游仓库 owner/name
         required: true
-        default: 'vbskycn/iptv'
+        default: 'cqshushu/iptv-player'
       upstream_branch:
         description: 上游分支
         required: true
-        default: 'master'
+        default: 'main'
 
 permissions:
   contents: write
@@ -53,6 +53,8 @@ jobs:
     steps:
       - name: 取默认分支与上游 HEAD
         id: meta
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           UPSTREAM="${{ github.event.inputs.upstream_repo || env.UPSTREAM_DEFAULT }}"
           echo "upstream_repo=$UPSTREAM" >> $GITHUB_OUTPUT
@@ -68,6 +70,8 @@ jobs:
       # ---- fork 独有文件快照 ----
       - name: Snapshot fork-local files BEFORE sync
         id: snap
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           REPO="${{ github.repository }}"
           FORK_BRANCH="${{ steps.meta.outputs.fork_branch }}"
@@ -125,6 +129,8 @@ jobs:
 
       - name: Compare upstream vs fork
         id: diff
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           FORK_HEAD="${{ steps.meta.outputs.fork_head }}"
           UP_HEAD="${{ steps.meta.outputs.upstream_head }}"
@@ -144,6 +150,8 @@ jobs:
       - name: Call merge-upstream API (fast-forward, no force push needed)
         id: merge
         if: steps.diff.outputs.behind != '0' && steps.diff.outputs.behind != null
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           REPO="${{ github.repository }}"
           BR="${{ steps.meta.outputs.fork_branch }}"
@@ -161,6 +169,8 @@ jobs:
       - name: Guard — verify fork-local files untouched AFTER sync
         id: guard
         if: steps.merge.outputs.merged == 'true' || steps.diff.outputs.behind == '0'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           REPO="${{ github.repository }}"
           FORK_BRANCH="${{ steps.meta.outputs.fork_branch }}"
