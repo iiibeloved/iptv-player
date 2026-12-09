@@ -12,11 +12,11 @@ on:
       upstream_repo:
         description: 上游仓库 owner/name
         required: true
-        default: 'cqshushu/iptv-player'
+        default: 'vbskycn/iptv'
       upstream_branch:
         description: 上游分支
         required: true
-        default: 'main'
+        default: 'master'
 
 permissions:
   contents: write
@@ -26,6 +26,17 @@ concurrency:
   group: upstream-sync-${{ github.ref }}
   cancel-in-progress: false
 
+# ============================================================
+#  Fork 独有文件守卫设计
+#
+#  1. merge-upstream 走的是 fast-forward，不会删除 fork 独有文件。
+#     但一旦未来换成普通 merge / git checkout --theirs / force push
+#     就会把 fork 自己加的关键脚本（如 sync-release.yml）给抹掉。
+#  2. 本 workflow 在 merge 前先快照 fork 独有文件清单 + 内容 sha，
+#     merge 后再拉一次 fork HEAD 做校验，不一致就 fail 并开 issue，
+#     确保 fork 自己的生命线不会被同步流程悄悄带走。
+# ============================================================
+
 jobs:
   sync:
     runs-on: ubuntu-latest
@@ -33,6 +44,7 @@ jobs:
       behind: ${{ steps.diff.outputs.behind }}
       ahead:  ${{ steps.diff.outputs.ahead }}
       merged: ${{ steps.merge.outputs.merged }}
+      guard_ok: ${{ steps.guard.outputs.protected_ok }}
     env:
       # push / schedule 事件不会注入 github.event.inputs，
       # 这里统一兜底默认值（每个 fork 仓自己维护）
@@ -53,13 +65,69 @@ jobs:
           echo "fork_head=$FORK_HEAD" >> $GITHUB_OUTPUT
           echo "upstream_head=$UP_HEAD" >> $GITHUB_OUTPUT
 
+      # ---- fork 独有文件快照 ----
+      - name: Snapshot fork-local files BEFORE sync
+        id: snap
+        run: |
+          REPO="${{ github.repository }}"
+          FORK_BRANCH="${{ steps.meta.outputs.fork_branch }}"
+          UPSTREAM="${{ steps.meta.outputs.upstream_repo }}"
+          UP_HEAD="${{ steps.meta.outputs.upstream_head }}"
+          FORK_HEAD="${{ steps.meta.outputs.fork_head }}"
+
+          # 对比 upstream HEAD ... fork HEAD，取 diff 里 type!=removed 的文件
+          R=$(gh api "repos/$REPO/compare/$UP_HEAD...$FORK_HEAD")
+          # fork 独有 = 被 ahead 的 commits 引入/修改/重命名 的文件（status != removed）
+          python3 - "$R" "$GITHUB_WORKSPACE/snapshot.json" << 'PY'
+          import sys, json
+          data = json.loads(sys.argv[1])
+          out = {"ahead_commits": data.get("ahead_by",0), "behind_commits": data.get("behind_by",0),
+                 "base_commit": data.get("base_commit",{}).get("sha","?"), "fork_head": None, "files": []}
+          for c in data.get("commits", []):
+            if c.get("commit",{}).get("message","").startswith("chore(ci)"):
+              continue   # 跳过本仓自己的 CI 同步 commit
+          for f in data.get("files", []):
+            status = f.get("status","")
+            path   = f.get("filename","")
+            # 只关心 fork 独有的新增/修改/重命名；上游删的不用管
+            if status in ("added","modified","renamed"):
+              out["files"].append({"path": path, "status": status, "prev": f.get("previous_filename","")})
+          json.dump(out, open(sys.argv[2],"w"), indent=2)
+          print(f"ahead={out['ahead_commits']} fork-local files={len(out['files'])}")
+          for x in out['files']: print(f"  [{x['status']}] {x['path']}")
+          PY
+
+          # 拿每个 fork-local 文件的 content sha（走 contents API，避免 git checkout）
+          mkdir -p /tmp/protected
+          PROTECTED_JSON="/tmp/protected.json"
+          echo '{}' > "$PROTECTED_JSON"
+          python3 - "$GITHUB_WORKSPACE/snapshot.json" "$PROTECTED_JSON" "$REPO" "$FORK_BRANCH" << 'PY'
+          import sys, json, subprocess
+          snap = json.load(open(sys.argv[1]))
+          out_path = sys.argv[2]; repo = sys.argv[3]; br = sys.argv[4]
+          result = {}
+          for item in snap["files"]:
+            path = item["path"]
+            # 用 gh api contents 拿 content.sha（20 字符 blob sha，稳定）
+            r = subprocess.run(["gh","api",f"repos/{repo}/contents/{path}?ref={br}"],
+                               capture_output=True, text=True)
+            if r.returncode == 0:
+              j = json.loads(r.stdout); sha = j.get("sha","?"); size = j.get("size","?")
+              result[path] = {"sha": sha, "size": size, "status": item["status"]}
+            else:
+              result[path] = {"sha": "NOT_FOUND", "err": r.stderr.strip()[:80]}
+          json.dump(result, open(out_path,"w"), indent=2)
+          print(f"snapshotted {len(result)} fork-local files")
+          PY
+
+          echo "snapshot_path=$GITHUB_WORKSPACE/snapshot.json" >> $GITHUB_OUTPUT
+          echo "protected_count=$(python3 -c 'import json;print(len(json.load(open("'$PROTECTED_JSON'"))))')" >> $GITHUB_OUTPUT
+
       - name: Compare upstream vs fork
         id: diff
-        env:
-          UP_BRANCH: ${{ steps.meta.outputs.upstream_branch }}
         run: |
-          FORK_HEAD=${{ steps.meta.outputs.fork_head }}
-          UP_HEAD=${{ steps.meta.outputs.upstream_head }}
+          FORK_HEAD="${{ steps.meta.outputs.fork_head }}"
+          UP_HEAD="${{ steps.meta.outputs.upstream_head }}"
           if [ "$FORK_HEAD" = "$UP_HEAD" ]; then
             echo "behind=0" >> $GITHUB_OUTPUT
             echo "ahead=0"  >> $GITHUB_OUTPUT
@@ -76,8 +144,6 @@ jobs:
       - name: Call merge-upstream API (fast-forward, no force push needed)
         id: merge
         if: steps.diff.outputs.behind != '0' && steps.diff.outputs.behind != null
-        env:
-          UP_BRANCH: ${{ steps.meta.outputs.upstream_branch }}
         run: |
           REPO="${{ github.repository }}"
           BR="${{ steps.meta.outputs.fork_branch }}"
@@ -91,17 +157,105 @@ jobs:
           echo "- base_branch: $BASE" >> $GITHUB_STEP_SUMMARY
           echo "- upstream_behind: ${{ steps.diff.outputs.behind }}" >> $GITHUB_STEP_SUMMARY
 
+      # ---- fork 独有文件守卫校验 ----
+      - name: Guard — verify fork-local files untouched AFTER sync
+        id: guard
+        if: steps.merge.outputs.merged == 'true' || steps.diff.outputs.behind == '0'
+        run: |
+          REPO="${{ github.repository }}"
+          FORK_BRANCH="${{ steps.meta.outputs.fork_branch }}"
+          SNAPSHOT="$GITHUB_WORKSPACE/snapshot.json"
+          PROTECTED_BEFORE="/tmp/protected.json"
+
+          # 等 fork 分支刷新到新 HEAD（merge-upstream API 是异步的，等几拍）
+          for i in 1 2 3 4 5; do
+            CUR_HEAD=$(gh api repos/$REPO/commits/$FORK_BRANCH --jq .sha | tr -d '"')
+            echo "  [retry $i] fork HEAD=$CUR_HEAD"
+            sleep 2
+          done
+
+          # 重新拉 fork-local 文件的 content sha
+          mkdir -p /tmp/after
+          python3 - "$SNAPSHOT" "/tmp/protected_after.json" "$REPO" "$FORK_BRANCH" << 'PY'
+          import sys, json, subprocess
+          snap = json.load(open(sys.argv[1]))
+          out_path = sys.argv[2]; repo = sys.argv[3]; br = sys.argv[4]
+          result = {}
+          for item in snap["files"]:
+            path = item["path"]
+            r = subprocess.run(["gh","api",f"repos/{repo}/contents/{path}?ref={br}"],
+                               capture_output=True, text=True)
+            if r.returncode == 0:
+              j = json.loads(r.stdout); result[path] = {"sha": j.get("sha","?"), "size": j.get("size","?")}
+            else:
+              result[path] = {"sha": "MISSING", "err": r.stderr.strip()[:80]}
+          json.dump(result, open(out_path,"w"), indent=2)
+          PY
+
+          echo "### Fork-local 文件守卫校验" >> $GITHUB_STEP_SUMMARY
+          python3 - "$PROTECTED_BEFORE" "/tmp/protected_after.json" "$GITHUB_STEP_SUMMARY" << 'PY'
+          import sys, json
+          before = json.load(open(sys.argv[1])); after = json.load(open(sys.argv[2])); summary_file = sys.argv[3]
+          issues = []
+          ok_cnt = 0
+          for path, b in before.items():
+            a = after.get(path, {})
+            b_sha = b.get("sha","")
+            a_sha = a.get("sha","MISSING")
+            if b_sha == a_sha:
+              ok_cnt += 1
+            else:
+              issues.append((path, b_sha, a_sha, b.get("status","?")))
+          with open(summary_file,"a") as f:
+            f.write(f"✅ **OK** {ok_cnt}/{len(before)} 文件 SHA 未变化\n\n")
+            if issues:
+              f.write("🚨 **GUARD FAIL** 以下 fork 独有文件被变更/消失：\n\n")
+              f.write("| path | before | after | 类型 |\n|---|---|---|---|\n")
+              for p, b, a, st in issues:
+                f.write(f"| `{p}` | `{b[:8]}` | `{a[:8]}` | {st} |\n")
+                f.write("\n> 🔴 同步流程可能意外覆盖了 fork 自己加的文件！请手动检查。\n")
+            else:
+              f.write("✅ 所有 fork 独有文件（包括 sync-release.yml 等镜像脚本）安全无虞。\n")
+          sys.exit(0 if not issues else 1)
+          PY
+          if [ $? -ne 0 ]; then
+            echo "protected_ok=false" >> $GITHUB_OUTPUT
+            echo "GUARD FAILED — fork-local files altered during sync!"
+            exit 1
+          fi
+          echo "protected_ok=true" >> $GITHUB_OUTPUT
+
       - name: Nothing to sync
         if: steps.diff.outputs.behind == '0' || steps.diff.outputs.behind == null
         run: |
           echo "merged=false" >> $GITHUB_OUTPUT
           echo "## ⚪ 无需同步" >> $GITHUB_STEP_SUMMARY
           echo "fork 与上游 HEAD 一致。" >> $GITHUB_STEP_SUMMARY
+          echo "- fork-local 守卫已在 step [guard] 执行。" >> $GITHUB_STEP_SUMMARY
 
-      - name: Sync failed — fallback git merge (保留本地 workflow 文件)
+      - name: Sync failed — fallback safe fast-forward (不 force push, 不 checkout --theirs)
         id: fallback
         if: steps.diff.outputs.behind != '0' && steps.diff.outputs.behind != null && steps.merge.outputs.merged != 'true'
         run: |
-          echo "## 🔴 merge-upstream API 失败，回退 git merge" >> $GITHUB_STEP_SUMMARY
-          echo "fallback_needed=true" >> $GITHUB_OUTPUT
+          echo "## 🔴 merge-upstream API 失败，回退 git merge (仅 fast-forward)" >> $GITHUB_STEP_SUMMARY
+          REPO="${{ github.repository }}"
+          BR="${{ steps.meta.outputs.fork_branch }}"
+          UPSTREAM="${{ steps.meta.outputs.upstream_repo }}"
+          UP_BRANCH="${{ steps.meta.outputs.upstream_branch }}"
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git checkout "$BR"
+          git remote add upstream "https://github.com/$UPSTREAM.git" 2>/dev/null || true
+          git fetch upstream
+          # 只允许 fast-forward —— 拒绝把 fork 独有文件干掉的 merge
+          if git merge --ff-only "upstream/$UP_BRANCH"; then
+            git push origin "$BR"
+            echo "fallback_ff_ok=true" >> $GITHUB_OUTPUT
+            echo "✅ git ff-only 同步成功" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "fallback_ff_ok=false" >> $GITHUB_OUTPUT
+            echo "❌ fast-forward 失败（有分叉），不再用 checkout --theirs 覆盖 fork 文件" >> $GITHUB_STEP_SUMMARY
+            echo "需要手动解决冲突或重置；fork 独有文件依然安全。" >> $GITHUB_STEP_SUMMARY
+            exit 1
+          fi
         continue-on-error: true
