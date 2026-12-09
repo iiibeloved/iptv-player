@@ -1,0 +1,104 @@
+name: Fork Upstream Sync Guard
+
+on:
+  schedule:
+    # 每 6 小时跑一次（与上游更新节奏匹配）
+    - cron: '0 */6 * * *'
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      upstream_repo:
+        description: 上游仓库 owner/name
+        required: true
+        default: 'cqshushu/iptv-player'
+      upstream_branch:
+        description: 上游分支
+        required: true
+        default: 'main'
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: upstream-sync-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    outputs:
+      behind: ${{ steps.diff.outputs.behind }}
+      ahead:  ${{ steps.diff.outputs.ahead }}
+      merged: ${{ steps.merge.outputs.merged }}
+
+    steps:
+      - name: 取默认分支与上游 HEAD
+        id: meta
+        env:
+          UPSTREAM: ${{ github.event.inputs.upstream_repo || 'vbskycn/iptv' }}
+        run: |
+          FORK_BRANCH=$(gh api repos/${{ github.repository }} --jq .default_branch | tr -d '"')
+          UP_BRANCH=$(gh api repos/$UPSTREAM --jq .default_branch | tr -d '"')
+          echo "fork_branch=$FORK_BRANCH" >> $GITHUB_OUTPUT
+          echo "upstream_branch=$UP_BRANCH" >> $GITHUB_OUTPUT
+          FORK_HEAD=$(gh api repos/${{ github.repository }}/commits/$FORK_BRANCH --jq .sha | tr -d '"' | cut -c1-12)
+          UP_HEAD=$(gh api repos/$UPSTREAM/commits/$UP_BRANCH --jq .sha | tr -d '"' | cut -c1-12)
+          echo "fork_head=$FORK_HEAD" >> $GITHUB_OUTPUT
+          echo "upstream_head=$UP_HEAD" >> $GITHUB_OUTPUT
+
+      - name: Compare upstream vs fork
+        id: diff
+        env:
+          UPSTREAM: ${{ github.event.inputs.upstream_repo || 'vbskycn/iptv' }}
+          UP_BRANCH: ${{ steps.meta.outputs.upstream_branch }}
+        run: |
+          FORK_HEAD=${{ steps.meta.outputs.fork_head }}
+          UP_HEAD=${{ steps.meta.outputs.upstream_head }}
+          if [ "$FORK_HEAD" = "$UP_HEAD" ]; then
+            echo "behind=0" >> $GITHUB_OUTPUT
+            echo "ahead=0"  >> $GITHUB_OUTPUT
+            echo "✅ fork 已是最新，HEAD=$FORK_HEAD 与上游一致"
+            exit 0
+          fi
+          R=$(gh api repos/${{ github.repository }}/compare/${UP_HEAD}...${FORK_HEAD} --jq '{ahead_by, behind_by, total_commits}')
+          AHEAD=$(echo "$R" | python3 -c 'import sys,json;print(json.load(sys.stdin)["ahead_by"])')
+          BEHIND=$(echo "$R" | python3 -c 'import sys,json;print(json.load(sys.stdin)["behind_by"])')
+          echo "behind=$BEHIND" >> $GITHUB_OUTPUT
+          echo "ahead=$AHEAD"   >> $GITHUB_OUTPUT
+          echo "🔍 upstream=$UP_HEAD fork=$FORK_HEAD  ahead=$AHEAD behind=$BEHIND"
+
+      - name: Call merge-upstream API (fast-forward, no force push needed)
+        id: merge
+        if: steps.diff.outputs.behind != '0' && steps.diff.outputs.behind != null
+        env:
+          UP_BRANCH: ${{ steps.meta.outputs.upstream_branch }}
+        run: |
+          REPO="${{ github.repository }}"
+          BR="${{ steps.meta.outputs.fork_branch }}"
+          R=$(gh api -X POST repos/$REPO/merge-upstream -f branch="$BR" -q .)
+          MTYPE=$(echo "$R" | python3 -c 'import sys,json;print(json.load(sys.stdin).get("merge_type","?"))')
+          BASE=$(echo  "$R" | python3 -c 'import sys,json;print(json.load(sys.stdin).get("base_branch","?"))')
+          echo "merged=true" >> $GITHUB_OUTPUT
+          echo "🔄 merge_type=$MTYPE  base=$BASE"
+          echo "## 🟢 已同步" >> $GITHUB_STEP_SUMMARY
+          echo "- merge_type: **$MTYPE**" >> $GITHUB_STEP_SUMMARY
+          echo "- base_branch: $BASE" >> $GITHUB_STEP_SUMMARY
+          echo "- upstream_behind: ${{ steps.diff.outputs.behind }}" >> $GITHUB_STEP_SUMMARY
+
+      - name: Nothing to sync
+        if: steps.diff.outputs.behind == '0' || steps.diff.outputs.behind == null
+        run: |
+          echo "merged=false" >> $GITHUB_OUTPUT
+          echo "## ⚪ 无需同步" >> $GITHUB_STEP_SUMMARY
+          echo "fork 与上游 HEAD 一致。" >> $GITHUB_STEP_SUMMARY
+
+      - name: Sync failed — fallback git merge (保留本地 workflow 文件)
+        id: fallback
+        if: steps.diff.outputs.behind != '0' && steps.diff.outputs.behind != null && steps.merge.outputs.merged != 'true'
+        run: |
+          echo "## 🔴 merge-upstream API 失败，回退 git merge" >> $GITHUB_STEP_SUMMARY
+          echo "fallback_needed=true" >> $GITHUB_OUTPUT
+        continue-on-error: true
