@@ -1,6 +1,9 @@
 name: Sync IPTV Player APKs from upstream
 
 on:
+  schedule:
+    # 每 6 小时检查一次上游 Release；与 upstream-sync.yml 的整点任务错开 25 分钟
+    - cron: '25 */6 * * *'
   workflow_dispatch:
     inputs:
       tag:
@@ -10,6 +13,10 @@ on:
 
 permissions:
   contents: write
+
+concurrency:
+  group: sync-release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   mirror:
@@ -30,7 +37,29 @@ jobs:
           echo "tag=$(cat tag.txt)" >> "$GITHUB_OUTPUT"
           echo "Upstream tag: $(cat tag.txt)"
 
+      - name: Skip if this tag is already mirrored
+        id: check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG=$(cat tag.txt)
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets >/dev/null 2>&1; then
+            COUNT=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets | length')
+            if [ "$COUNT" -ge 2 ]; then
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              echo "✅ $TAG 已镜像且含 $COUNT 个 APK，跳过重复发布"
+            else
+              echo "skip=false" >> "$GITHUB_OUTPUT"
+              echo "⚠️ $TAG 已存在但只有 $COUNT 个 APK，将重新镜像"
+            fi
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            echo "🆕 $TAG 尚未镜像，准备发布"
+          fi
+
       - name: Download TV + mobile APKs
+        if: steps.check.outputs.skip != 'true'
         run: |
           set -euo pipefail
           mkdir -p apks
@@ -60,6 +89,7 @@ jobs:
           done
 
       - name: Publish release in this fork
+        if: steps.check.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -73,3 +103,9 @@ jobs:
             --title "$TAG" \
             --notes-file notes.md
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,assets
+
+      - name: Report skipped
+        if: steps.check.outputs.skip == 'true'
+        run: |
+          echo "## ⚪ 无需镜像" >> "$GITHUB_STEP_SUMMARY"
+          echo "上游 tag **$(cat tag.txt)** 已在本仓库存在且资产齐全。" >> "$GITHUB_STEP_SUMMARY"
