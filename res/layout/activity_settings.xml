@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView android:background="@color/bg" android:layout_width="fill_parent" android:layout_height="fill_parent" android:fillViewport="true"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout android:orientation="vertical" android:padding="20.0dip" android:layout_width="fill_parent" android:layout_height="wrap_content">
+        <TextView android:textSize="13.0sp" android:textStyle="bold" android:textColor="@color/accent" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="内置服务" />
+        <CheckBox android:textSize="13.0sp" android:textColor="@color/text" android:id="@id/embeddedServer" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="8.0dip" android:text="在 App 内运行聚合服务（127.0.0.1:1905）" android:buttonTint="@color/accent" />
+        <TextView android:textSize="12.0sp" android:textColor="@color/text_dim" android:id="@id/embeddedStatus" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="4.0dip" android:text="状态：读取中…" android:lineSpacingExtra="2.0dip" />
+        <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="8.0dip">
+            <TextView android:id="@id/btnServerLog" android:text="运行日志" style="@style/TextButton" />
+            <TextView android:id="@id/btnServerRestart" android:text="启动服务" android:layout_marginStart="8.0dip" style="@style/TextButton" />
+            <TextView android:id="@id/btnServerStop" android:text="停止服务" android:layout_marginStart="8.0dip" style="@style/TextButton" />
+        </LinearLayout>
+        <View android:background="#ff222a36" android:layout_width="fill_parent" android:layout_height="1.0dip" android:layout_marginTop="16.0dip" android:layout_marginBottom="14.0dip" />
+        <TextView android:textSize="13.0sp" android:textStyle="bold" android:textColor="@color/accent" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="管理后台" />
+        <TextView android:textSize="12.0sp" android:textColor="@color/text" android:id="@id/adminLocal" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="8.0dip" android:text="本机：http://127.0.0.1:1905/admin" />
+        <TextView android:textSize="12.0sp" android:textColor="@color/text_dim" android:id="@id/adminLan" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="4.0dip" android:text="局域网：（读取中）" android:lineSpacingExtra="2.0dip" />
+        <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="8.0dip">
+            <TextView android:id="@id/btnOpenAdmin" android:text="打开后台" style="@style/TextButton" />
+            <TextView android:id="@id/btnCopyLan" android:text="复制局域网地址" android:layout_marginStart="8.0dip" style="@style/TextButton" />
+            <TextView android:id="@id/btnQr" android:text="二维码" android:layout_marginStart="8.0dip" style="@style/TextButton" />
+        </LinearLayout>
+        <View android:background="#ff222a36" android:layout_width="fill_parent" android:layout_height="1.0dip" android:layout_marginTop="16.0dip" android:layout_marginBottom="14.0dip" />
+        <TextView android:textSize="13.0sp" android:textStyle="bold" android:textColor="@color/accent" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="订阅" />
+        <TextView android:textSize="12.0sp" android:textColor="@color/text_dim" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10.0dip" android:text="播放列表地址（服务端的 /interface.m3u）" />
+        <EditText android:textSize="13.0sp" android:textColor="@color/text" android:textColorHint="@color/text_dim" android:id="@id/sourceInput" android:background="@drawable/bg_card" android:layout_width="fill_parent" android:layout_height="46.0dip" android:layout_marginTop="6.0dip" android:hint="@string/hint_source" android:singleLine="true" android:inputType="textUri" android:paddingStart="12.0dip" android:paddingEnd="12.0dip" />
+        <TextView android:textSize="12.0sp" android:textColor="@color/text_dim" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="14.0dip" android:text="兼容模式（对应 ?relay=）" />
+        <RadioGroup android:orientation="horizontal" android:id="@id/relayGroup" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="4.0dip">
+            <RadioButton android:textSize="13.0sp" android:textColor="@color/text" android:id="@id/relay0" android:layout_width="0.0dip" android:layout_height="wrap_content" android:text="@string/mode_standard" android:layout_weight="1.0" android:buttonTint="@color/accent" />
+            <RadioButton android:textSize="13.0sp" android:textColor="@color/text" android:id="@id/relay1" android:layout_width="0.0dip" android:layout_height="wrap_content" android:text="@string/mode_relay1" android:layout_weight="1.0" android:buttonTint="@color/accent" />
+            <RadioButton android:textSize="13.0sp" android:textColor="@color/text" android:id="@id/relay2" android:layout_width="0.0dip" android:layout_height="wrap_content" android:text="@string/mode_relay2" android:layout_weight="1.0" android:buttonTint="@color/accent" />
+        </RadioGroup>
+        <View android:background="#ff222a36" android:layout_width="fill_parent" android:layout_height="1.0dip" android:layout_marginTop="18.0dip" android:layout_marginBottom="14.0dip" />
+        <TextView android:textSize="13.0sp" android:textStyle="bold" android:textColor="@color/accent" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="播放" />
+        <TextView android:textSize="12.0sp" android:textColor="@color/text_dim" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10.0dip" android:text="默认解码内核" />
+        <RadioGroup android:orientation="horizontal" android:id="@id/engineGroup" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="4.0dip">
+            <RadioButton android:textSize="13.0sp" android:textColor="@color/text" android:id="@id/engineExo" android:layout_width="0.0dip" android:layout_height="wrap_content" android:text="EXO" android:layout_weight="1.0" android:buttonTint="@color/accent" />
+            <RadioButton android:textSize="13.0sp" android:textColor="@color/text" android:id="@id/engineIjk" android:layout_width="0.0dip" android:layout_height="wrap_content" android:text="IJK" android:layout_weight="1.0" android:buttonTint="@color/accent" />
+            <RadioButton android:textSize="13.0sp" android:textColor="@color/text" android:id="@id/engineMpv" android:layout_width="0.0dip" android:layout_height="wrap_content" android:text="MPV" android:layout_weight="1.0" android:buttonTint="@color/accent" />
+        </RadioGroup>
+        <CheckBox android:textSize="13.0sp" android:textColor="@color/text" android:id="@id/hwDecode" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="8.0dip" android:text="硬件解码（IJK / MPV 生效）" android:buttonTint="@color/accent" />
+        <CheckBox android:textSize="13.0sp" android:textColor="@color/text" android:id="@id/autoRefresh" android:layout_width="fill_parent" android:layout_height="wrap_content" android:text="启动时自动刷新订阅" android:buttonTint="@color/accent" />
+        <View android:background="#ff222a36" android:layout_width="fill_parent" android:layout_height="1.0dip" android:layout_marginTop="18.0dip" android:layout_marginBottom="14.0dip" />
+        <TextView android:textSize="13.0sp" android:textStyle="bold" android:textColor="@color/accent" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="外观" />
+        <TextView android:textSize="12.0sp" android:textColor="@color/text_dim" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10.0dip" android:text="主题（播放页固定深色，不受影响）" />
+        <RadioGroup android:orientation="horizontal" android:id="@id/themeGroup" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="4.0dip">
+            <RadioButton android:textSize="13.0sp" android:textColor="@color/text" android:id="@id/themeSystem" android:layout_width="0.0dip" android:layout_height="wrap_content" android:text="跟随系统" android:layout_weight="1.0" android:buttonTint="@color/accent" />
+            <RadioButton android:textSize="13.0sp" android:textColor="@color/text" android:id="@id/themeDark" android:layout_width="0.0dip" android:layout_height="wrap_content" android:text="深色" android:layout_weight="1.0" android:buttonTint="@color/accent" />
+            <RadioButton android:textSize="13.0sp" android:textColor="@color/text" android:id="@id/themeLight" android:layout_width="0.0dip" android:layout_height="wrap_content" android:text="浅色" android:layout_weight="1.0" android:buttonTint="@color/accent" />
+        </RadioGroup>
+        <View android:background="#ff222a36" android:layout_width="fill_parent" android:layout_height="1.0dip" android:layout_marginTop="18.0dip" android:layout_marginBottom="14.0dip" />
+        <TextView android:textSize="13.0sp" android:textStyle="bold" android:textColor="@color/accent" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="内置服务端源码" />
+        <TextView android:textSize="12.0sp" android:textColor="@color/text_dim" android:id="@id/serverCommitText" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="8.0dip" android:text="当前版本：未知" />
+        <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="10.0dip">
+            <TextView android:id="@id/btnCheckServer" android:text="检查服务端更新" style="@style/TextButton" />
+            <TextView android:id="@id/btnResetServer" android:text="重置源码" android:layout_marginStart="10.0dip" style="@style/TextButton" />
+        </LinearLayout>
+        <TextView android:textSize="12.0sp" android:textColor="@color/text_dim" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="6.0dip" android:text="更新会覆盖内置的 Node 源码并重启 App（不动依赖、不动设置）。长按「检查服务端更新」可强制重下最新源码。" />
+        <View android:background="#ff222a36" android:layout_width="fill_parent" android:layout_height="1.0dip" android:layout_marginTop="18.0dip" android:layout_marginBottom="14.0dip" />
+        <TextView android:textSize="13.0sp" android:textStyle="bold" android:textColor="@color/accent" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="App 更新" />
+        <TextView android:textSize="12.0sp" android:textColor="@color/text_dim" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10.0dip" android:text="更新清单地址（留空则使用内置 GitHub 仓库；手机/电视自动匹配对应安装包）" />
+        <EditText android:textSize="13.0sp" android:textColor="@color/text" android:textColorHint="@color/text_dim" android:id="@id/updateInput" android:background="@drawable/bg_card" android:layout_width="fill_parent" android:layout_height="46.0dip" android:layout_marginTop="6.0dip" android:hint="https://api.github.com/repos/you/iptv-player/releases/latest" android:singleLine="true" android:inputType="textUri" android:paddingStart="12.0dip" android:paddingEnd="12.0dip" />
+        <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="12.0dip">
+            <TextView android:id="@id/btnCheckUpdate" android:text="检查更新" style="@style/TextButton" />
+            <TextView android:textSize="12.0sp" android:textColor="@color/text_dim" android:id="@id/versionText" android:layout_width="0.0dip" android:layout_height="wrap_content" android:layout_weight="1.0" android:layout_marginStart="12.0dip" />
+        </LinearLayout>
+        <View android:background="#ff222a36" android:layout_width="fill_parent" android:layout_height="1.0dip" android:layout_marginTop="18.0dip" android:layout_marginBottom="14.0dip" />
+        <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="wrap_content">
+            <TextView android:id="@id/btnClearCache" android:text="清空频道缓存" style="@style/TextButton" />
+            <Space android:layout_width="0.0dip" android:layout_height="1.0dip" android:layout_weight="1.0" />
+            <TextView android:id="@id/btnBackSettings" android:text="@string/btn_back" android:layout_marginEnd="8.0dip" style="@style/TextButton" />
+            <TextView android:textColor="@color/accent" android:id="@id/btnSave" android:text="保存" style="@style/TextButton" />
+        </LinearLayout>
+        <TextView android:textSize="11.0sp" android:textColor="@color/text_dim" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="18.0dip" android:text="提示：EXO 兼容性最好，建议默认使用；MPV 硬解与色彩最强、支持 HTTPS；IJK 为实验内核（上游 0.8.8 不支持 HTTPS，在 Android 12+ 上可能闪退）。播放页可直接点「内核」逐个尝试。" android:lineSpacingExtra="4.0dip" />
+    </LinearLayout>
+</ScrollView>

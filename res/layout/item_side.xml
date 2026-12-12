@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:background="@drawable/bg_side" android:paddingTop="8.0dip" android:paddingBottom="8.0dip" android:focusable="true" android:clickable="true" android:layout_width="fill_parent" android:layout_height="wrap_content" android:minHeight="52.0dip" android:paddingStart="12.0dip" android:paddingEnd="12.0dip"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout android:orientation="vertical" android:layout_width="0.0dip" android:layout_height="wrap_content" android:layout_weight="1.0">
+        <TextView android:textSize="15.0sp" android:textColor="@color/player_text" android:ellipsize="end" android:id="@id/sideTitle" android:layout_width="fill_parent" android:layout_height="wrap_content" android:maxLines="1" />
+        <TextView android:textSize="11.0sp" android:textColor="@color/player_text_dim" android:ellipsize="end" android:id="@id/sideSubtitle" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="2.0dip" android:maxLines="1" />
+    </LinearLayout>
+    <TextView android:textSize="11.0sp" android:textColor="@color/player_text_dim" android:id="@id/sideRight" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:layout_marginStart="8.0dip" />
+    <TextView android:textSize="10.0sp" android:textColor="@color/player_ok" android:id="@id/sideLive" android:background="@drawable/bg_card_player" android:paddingTop="1.0dip" android:paddingBottom="1.0dip" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="直播中" android:paddingStart="6.0dip" android:paddingEnd="6.0dip" android:layout_marginStart="8.0dip" />
+    <TextView android:textSize="14.0sp" android:textColor="@color/accent" android:id="@id/sideStar" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="★" android:layout_marginStart="6.0dip" />
+</LinearLayout>

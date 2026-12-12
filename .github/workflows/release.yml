@@ -1,0 +1,99 @@
+name: Build & Release APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.5.6-mod.1). Leave empty to auto-generate from apktool.yml.'
+        required: false
+        default: ''
+      prerelease:
+        description: 'Mark as pre-release'
+        required: false
+        type: boolean
+        default: false
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install apktool 2.11.1
+        run: |
+          sudo curl -fL -o /usr/local/bin/apktool.jar \
+            https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar
+          printf '%s\n' '#!/bin/sh' 'exec java -jar /usr/local/bin/apktool.jar "$@"' \
+            | sudo tee /usr/local/bin/apktool >/dev/null
+          sudo chmod +x /usr/local/bin/apktool
+          apktool --version
+
+      - name: Determine release tag
+        id: meta
+        run: |
+          VERSION=$(grep -E '^  versionName:' apktool.yml | sed 's/.*versionName: *//')
+          CODE=$(grep -E '^  versionCode:' apktool.yml | sed 's/.*versionCode: *//')
+          INPUT_TAG="${{ github.event.inputs.tag }}"
+          if [ -n "$INPUT_TAG" ]; then
+            TAG="$INPUT_TAG"
+          elif [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="v${VERSION}-mod.${GITHUB_RUN_NUMBER}"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+
+      - name: Build APK with apktool
+        run: |
+          apktool b -f . -o iptv-player-unsigned.apk
+
+      - name: Restore signing keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          test -n "$KEYSTORE_B64" || { echo "::error::Secret KEYSTORE_B64 is not set"; exit 1; }
+          test -n "$KEYSTORE_PASS" || { echo "::error::Secret KEYSTORE_PASS is not set"; exit 1; }
+          test -n "$KEY_ALIAS" || { echo "::error::Secret KEY_ALIAS is not set"; exit 1; }
+          echo "$KEYSTORE_B64" | base64 -d > signing.keystore
+          jarsigner -sigfile CERT -digestalg SHA-256 -sigalg SHA256withRSA \
+            -keystore signing.keystore -storepass "$KEYSTORE_PASS" \
+            -keypass "$KEYSTORE_PASS" \
+            iptv-player-unsigned.apk "$KEY_ALIAS"
+          jarsigner -verify iptv-player-unsigned.apk
+
+      - name: Rename signed APK
+        run: |
+          mv iptv-player-unsigned.apk "iptv-player-${{ steps.meta.outputs.tag }}.apk"
+          ls -lh *.apk
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: iPTV Player (mod) ${{ steps.meta.outputs.tag }}
+          prerelease: ${{ github.event.inputs.prerelease == 'true' }}
+          generate_release_notes: true
+          body: |
+            Automated build from source via GitHub Actions.
+
+            - Base version: ${{ steps.meta.outputs.version }} (code ${{ steps.meta.outputs.code }})
+            - Changes: native player always-visible Settings button (in info bar after Back), transpiled admin WebView (Chromium 71 compatible), Settings button on web player page, bundled latest channel data.
+            - Signed with the repository's self-signed mod key. Uninstall official build before installing if signatures differ.
+          files: iptv-player-*.apk

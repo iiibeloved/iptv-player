@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:background="@color/black" android:layout_width="fill_parent" android:layout_height="fill_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <androidx.media3.ui.PlayerView android:id="@id/exoView" android:background="@color/black" android:layout_width="fill_parent" android:layout_height="fill_parent" app:resize_mode="fit" app:show_buffering="never" app:use_controller="false" />
+    <SurfaceView android:id="@id/ijkSurface" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="fill_parent" />
+    <SurfaceView android:id="@id/mpvSurface" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="fill_parent" />
+    <View android:id="@id/touchLayer" android:focusable="false" android:clickable="true" android:layout_width="fill_parent" android:layout_height="fill_parent" />
+    <ProgressBar android:layout_gravity="center" android:id="@id/loading" android:visibility="gone" android:layout_width="42.0dip" android:layout_height="42.0dip" android:indeterminate="true" android:indeterminateTint="@color/accent" />
+    <TextView android:textSize="14.0sp" android:textColor="@color/player_danger" android:gravity="center" android:layout_gravity="center" android:id="@id/errorText" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:lineSpacingExtra="6.0dip" android:layout_marginStart="32.0dip" android:layout_marginEnd="32.0dip" />
+    <LinearLayout android:orientation="vertical" android:id="@id/overlay" android:background="#66000000" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="fill_parent">
+        <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:paddingTop="20.0dip" android:layout_width="fill_parent" android:layout_height="wrap_content" android:paddingStart="24.0dip" android:paddingEnd="24.0dip">
+            <LinearLayout android:orientation="vertical" android:layout_width="0.0dip" android:layout_height="wrap_content" android:layout_weight="1.0">
+                <TextView android:textSize="20.0sp" android:textStyle="bold" android:textColor="@color/player_text" android:ellipsize="end" android:id="@id/channelName" android:layout_width="fill_parent" android:layout_height="wrap_content" android:maxLines="1" />
+                <TextView android:textSize="12.0sp" android:textColor="@color/player_text_dim" android:id="@id/channelGroup" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="2.0dip" />
+            </LinearLayout>
+            <TextView android:textSize="12.0sp" android:textColor="@color/accent" android:id="@id/decoderBadge" android:background="@drawable/bg_card_player" android:paddingTop="4.0dip" android:paddingBottom="4.0dip" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="12.0dip" android:paddingEnd="12.0dip" />
+            <TextView android:id="@id/btnInfo" android:layout_width="wrap_content" android:layout_height="38.0dip" android:text="ⓘ 信息" android:layout_marginStart="10.0dip" style="@style/TextButton" />
+            <TextView android:textSize="17.0sp" android:id="@id/btnFullscreen" android:layout_width="44.0dip" android:layout_height="38.0dip" android:text="⛶" android:paddingStart="0.0dip" android:paddingEnd="0.0dip" android:layout_marginStart="8.0dip" style="@style/TextButton" />
+        </LinearLayout>
+        <Space android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="1.0" />
+        <LinearLayout android:orientation="vertical" android:background="#8c000000" android:paddingTop="12.0dip" android:paddingBottom="20.0dip" android:layout_width="fill_parent" android:layout_height="wrap_content" android:paddingStart="24.0dip" android:paddingEnd="24.0dip">
+            <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:id="@id/seekRow" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginBottom="8.0dip">
+                <TextView android:textSize="12.0sp" android:textColor="@color/player_text" android:gravity="start|center" android:id="@id/seekCur" android:layout_width="58.0dip" android:layout_height="wrap_content" android:text="00:00" />
+                <SeekBar android:id="@id/seekBar" android:focusable="false" android:layout_width="0.0dip" android:layout_height="30.0dip" android:layout_weight="1.0" android:paddingStart="0.0dip" android:paddingEnd="0.0dip" android:splitTrack="false" android:progressTint="@color/accent" android:progressBackgroundTint="#66ffffff" android:thumbTint="@color/accent" />
+                <TextView android:textSize="12.0sp" android:textColor="@color/player_text_dim" android:gravity="end|center" android:id="@id/seekTotal" android:layout_width="58.0dip" android:layout_height="wrap_content" android:text="--:--" />
+            </LinearLayout>
+            <TextView android:textSize="11.0sp" android:textColor="@color/player_text_dim" android:ellipsize="end" android:id="@id/statusLine" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginBottom="10.0dip" android:maxLines="2" />
+            <HorizontalScrollView android:scrollbars="none" android:layout_width="fill_parent" android:layout_height="wrap_content">
+                <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:layout_width="wrap_content" android:layout_height="wrap_content">
+                    <TextView android:id="@id/btnPrev" android:text="⏮" android:layout_marginEnd="8.0dip" style="@style/TextButton" />
+                    <TextView android:id="@id/btnNext" android:text="⏭" android:layout_marginEnd="8.0dip" style="@style/TextButton" />
+                    <TextView android:id="@id/btnEngine" android:text="EXO" android:layout_marginEnd="8.0dip" style="@style/TextButton" />
+                    <TextView android:id="@id/btnAspect" android:text="⤢" android:layout_marginEnd="8.0dip" style="@style/TextButton" />
+                    <TextView android:id="@id/btnRetry" android:text="↻" android:layout_marginEnd="8.0dip" style="@style/TextButton" />
+                    <TextView android:id="@id/btnBack" android:text="@string/btn_back" style="@style/TextButton" />
+                    <TextView android:id="@id/btnSettings" android:text="设置" android:layout_marginStart="8.0dip" android:clickable="true" android:focusable="true" android:onClick="openSettingsActivity" style="@style/TextButton" />
+                </LinearLayout>
+            </HorizontalScrollView>
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:layout_gravity="bottom" android:orientation="vertical" android:id="@id/tvBar" android:background="@drawable/bg_tv_bar" android:paddingTop="8.0dip" android:paddingBottom="10.0dip" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="wrap_content" android:paddingStart="22.0dip" android:paddingEnd="22.0dip">
+        <LinearLayout android:orientation="horizontal" android:id="@id/tvCtrlRow" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginBottom="8.0dip">
+            <TextView android:id="@id/tvBtnPrev" android:text="⏮" android:layout_marginEnd="8.0dip" style="@style/TvCtrlButton" />
+            <TextView android:id="@id/tvBtnNext" android:text="⏭" android:layout_marginEnd="8.0dip" style="@style/TvCtrlButton" />
+            <TextView android:id="@id/tvBtnEngine" android:text="EXO" android:layout_marginEnd="8.0dip" style="@style/TvCtrlButton" />
+            <TextView android:id="@id/tvBtnAspect" android:text="⤢" android:layout_marginEnd="8.0dip" style="@style/TvCtrlButton" />
+            <TextView android:id="@id/tvBtnRetry" android:text="↻" android:layout_marginEnd="8.0dip" style="@style/TvCtrlButton" />
+            <TextView android:id="@id/tvBtnBack" android:text="@string/btn_back" style="@style/TvCtrlButton" />
+            <TextView android:id="@id/tvBtnSettings" android:text="设置" android:layout_marginStart="8.0dip" android:clickable="true" android:focusable="true" android:onClick="openSettingsActivity" style="@style/TvCtrlButton" />
+        </LinearLayout>
+        <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="wrap_content">
+            <ImageView android:id="@id/barLogo" android:layout_width="60.0dip" android:layout_height="44.0dip" android:scaleType="fitCenter" android:contentDescription="@null" />
+            <LinearLayout android:orientation="vertical" android:layout_width="0.0dip" android:layout_height="wrap_content" android:layout_weight="1.0" android:layout_marginStart="18.0dip">
+                <TextView android:textSize="18.0sp" android:textStyle="bold" android:textColor="@color/player_text" android:ellipsize="end" android:id="@id/barName" android:layout_width="fill_parent" android:layout_height="wrap_content" android:maxLines="1" android:shadowColor="#cc000000" android:shadowDx="0.0" android:shadowDy="1.0" android:shadowRadius="5.0" />
+                <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="5.0dip">
+                    <TextView android:textSize="12.0sp" android:textStyle="bold" android:textColor="@color/accent" android:id="@id/barEpgTime" android:layout_width="wrap_content" android:layout_height="wrap_content" android:shadowColor="#cc000000" android:shadowDx="0.0" android:shadowDy="1.0" android:shadowRadius="5.0" />
+                    <TextView android:textSize="14.0sp" android:textColor="@color/player_text" android:ellipsize="end" android:id="@id/barEpgTitle" android:layout_width="0.0dip" android:layout_height="wrap_content" android:maxLines="1" android:shadowColor="#cc000000" android:shadowDx="0.0" android:shadowDy="1.0" android:shadowRadius="5.0" android:layout_weight="1.0" android:layout_marginStart="10.0dip" />
+                </LinearLayout>
+                <TextView android:textSize="11.0sp" android:textColor="@color/player_text_dim" android:ellipsize="end" android:id="@id/barNext" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="3.0dip" android:maxLines="1" android:shadowColor="#cc000000" android:shadowDx="0.0" android:shadowDy="1.0" android:shadowRadius="5.0" />
+                <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:id="@id/barSeekRow" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="5.0dip">
+                    <TextView android:textSize="12.0sp" android:textColor="@color/accent" android:gravity="start|center" android:id="@id/barSeekCur" android:layout_width="52.0dip" android:layout_height="wrap_content" android:text="00:00" android:shadowColor="#cc000000" android:shadowDx="0.0" android:shadowDy="1.0" android:shadowRadius="5.0" />
+                    <SeekBar android:id="@id/barSeekBar" android:layout_width="0.0dip" android:layout_height="20.0dip" android:layout_weight="1.0" android:paddingStart="0.0dip" android:paddingEnd="0.0dip" android:splitTrack="false" android:progressTint="@color/accent" android:progressBackgroundTint="#66ffffff" android:thumbTint="@color/accent" />
+                    <TextView android:textSize="12.0sp" android:textColor="@color/player_text" android:gravity="end|center" android:id="@id/barSeekTotal" android:layout_width="52.0dip" android:layout_height="wrap_content" android:text="--:--" android:shadowColor="#cc000000" android:shadowDx="0.0" android:shadowDy="1.0" android:shadowRadius="5.0" />
+                </LinearLayout>
+            </LinearLayout>
+            <LinearLayout android:gravity="end" android:orientation="vertical" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="16.0dip">
+                <LinearLayout android:gravity="end|center" android:orientation="horizontal" android:layout_width="wrap_content" android:layout_height="wrap_content">
+                    <TextView android:textSize="12.0sp" android:textColor="@color/player_text" android:id="@id/barRes" android:layout_width="wrap_content" android:layout_height="wrap_content" android:shadowColor="#cc000000" android:shadowDx="0.0" android:shadowDy="1.0" android:shadowRadius="5.0" />
+                    <TextView android:textSize="12.0sp" android:textColor="@color/accent" android:id="@id/barEngine" android:layout_width="wrap_content" android:layout_height="wrap_content" android:shadowColor="#cc000000" android:shadowDx="0.0" android:shadowDy="1.0" android:shadowRadius="5.0" android:layout_marginStart="10.0dip" />
+                </LinearLayout>
+                <TextView android:textSize="16.0sp" android:textStyle="bold" android:textColor="@color/player_text" android:gravity="end" android:id="@id/barClock" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3.0dip" android:shadowColor="#cc000000" android:shadowDx="0.0" android:shadowDy="1.0" android:shadowRadius="5.0" />
+                <TextView android:textSize="12.0sp" android:textColor="@color/player_text_dim" android:gravity="end" android:id="@id/barDate" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2.0dip" android:shadowColor="#cc000000" android:shadowDx="0.0" android:shadowDy="1.0" android:shadowRadius="5.0" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:layout_gravity="start|center" android:orientation="horizontal" android:id="@id/tvPanel" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="16.0dip">
+        <LinearLayout android:orientation="vertical" android:id="@id/tvGroupPanel" android:background="@drawable/bg_tv_panel" android:paddingTop="8.0dip" android:paddingBottom="8.0dip" android:layout_width="150.0dip" android:layout_height="380.0dip">
+            <androidx.recyclerview.widget.RecyclerView android:id="@id/tvGroupList" android:clipToPadding="false" android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="1.0" />
+        </LinearLayout>
+        <LinearLayout android:orientation="vertical" android:id="@id/tvPanelCard" android:background="@drawable/bg_tv_panel" android:paddingTop="6.0dip" android:paddingBottom="6.0dip" android:layout_width="320.0dip" android:layout_height="380.0dip" android:layout_marginStart="8.0dip">
+            <androidx.recyclerview.widget.RecyclerView android:id="@id/tvPanelList" android:clipToPadding="false" android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="1.0" />
+        </LinearLayout>
+        <LinearLayout android:orientation="vertical" android:id="@id/tvEpgPanel" android:background="@drawable/bg_tv_panel" android:paddingTop="8.0dip" android:paddingBottom="8.0dip" android:visibility="gone" android:layout_width="320.0dip" android:layout_height="380.0dip" android:layout_marginStart="8.0dip">
+            <TextView android:textSize="13.0sp" android:textStyle="bold" android:textColor="@color/accent" android:ellipsize="end" android:id="@id/tvEpgTitle" android:paddingBottom="6.0dip" android:layout_width="fill_parent" android:layout_height="wrap_content" android:text="节目单" android:maxLines="1" android:paddingStart="12.0dip" android:paddingEnd="12.0dip" />
+            <androidx.recyclerview.widget.RecyclerView android:id="@id/tvEpgList" android:clipToPadding="false" android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="1.0" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

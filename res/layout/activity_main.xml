@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:background="@color/bg" android:layout_width="fill_parent" android:layout_height="fill_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="56.0dip" android:paddingStart="14.0dip" android:paddingEnd="14.0dip">
+        <TextView android:textSize="17.0sp" android:textStyle="bold" android:textColor="@color/text" android:ellipsize="end" android:id="@id/appTitle" android:layout_width="0.0dip" android:layout_height="wrap_content" android:text="@string/app_name" android:maxLines="1" android:layout_weight="1.0" android:layout_marginEnd="8.0dip" />
+        <TextView android:textSize="13.0sp" android:id="@id/btnSearch" android:text="@string/btn_search" android:paddingStart="10.0dip" android:paddingEnd="10.0dip" android:layout_marginEnd="6.0dip" style="@style/TextButton" />
+        <TextView android:textSize="13.0sp" android:id="@id/btnUpdate" android:text="@string/btn_update" android:paddingStart="10.0dip" android:paddingEnd="10.0dip" android:layout_marginEnd="6.0dip" style="@style/TextButton" />
+        <TextView android:textSize="13.0sp" android:id="@id/btnRefresh" android:text="@string/btn_refresh" android:paddingStart="10.0dip" android:paddingEnd="10.0dip" android:layout_marginEnd="6.0dip" style="@style/TextButton" />
+        <TextView android:textSize="13.0sp" android:id="@id/btnSettings" android:text="@string/btn_settings" android:paddingStart="10.0dip" android:paddingEnd="10.0dip" style="@style/TextButton" />
+    </LinearLayout>
+    <TextView android:textSize="12.0sp" android:textColor="@color/text_dim" android:ellipsize="end" android:id="@id/statusText" android:layout_width="fill_parent" android:layout_height="wrap_content" android:maxLines="1" android:paddingStart="16.0dip" android:paddingEnd="16.0dip" />
+    <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:id="@id/searchBar" android:paddingBottom="8.0dip" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="wrap_content" android:paddingStart="16.0dip" android:paddingEnd="16.0dip">
+        <EditText android:textSize="14.0sp" android:textColor="@color/text" android:textColorHint="@color/text_dim" android:id="@id/searchInput" android:background="@drawable/bg_card" android:layout_width="0.0dip" android:layout_height="42.0dip" android:hint="@string/search_hint" android:singleLine="true" android:layout_weight="1.0" android:inputType="text" android:imeOptions="actionSearch" android:paddingStart="12.0dip" android:paddingEnd="12.0dip" />
+        <TextView android:id="@id/btnCloseSearch" android:text="关闭" android:layout_marginStart="8.0dip" style="@style/TextButton" />
+    </LinearLayout>
+    <HorizontalScrollView android:scrollbars="none" android:layout_width="fill_parent" android:layout_height="48.0dip" android:paddingStart="12.0dip" android:paddingEnd="12.0dip">
+        <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:id="@id/groupBar" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+    </HorizontalScrollView>
+    <FrameLayout android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="1.0">
+        <androidx.swiperefreshlayout.widget.SwipeRefreshLayout android:id="@id/swipe" android:layout_width="fill_parent" android:layout_height="fill_parent">
+            <androidx.recyclerview.widget.RecyclerView android:id="@id/channelList" android:paddingTop="4.0dip" android:paddingBottom="24.0dip" android:scrollbars="none" android:clipToPadding="false" android:layout_width="fill_parent" android:layout_height="fill_parent" android:paddingStart="8.0dip" android:paddingEnd="8.0dip" />
+        </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+        <LinearLayout android:gravity="center" android:orientation="vertical" android:id="@id/emptyLayout" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="fill_parent">
+            <TextView android:textSize="14.0sp" android:textColor="@color/text_dim" android:gravity="center" android:id="@id/emptyText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/empty_channels" android:lineSpacingExtra="6.0dip" />
+            <TextView android:id="@id/btnEmptyAction" android:layout_marginTop="16.0dip" android:text="@string/btn_refresh" style="@style/TextButton" />
+        </LinearLayout>
+        <ProgressBar android:layout_gravity="center" android:id="@id/progressBar" android:visibility="gone" android:layout_width="36.0dip" android:layout_height="36.0dip" android:indeterminate="true" android:indeterminateTint="@color/accent" />
+    </FrameLayout>
+</LinearLayout>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="chip_height">56.0dip</dimen>
+    <dimen name="chip_padding_h">22.0dip</dimen>
+    <dimen name="chip_text">15.0sp</dimen>
+    <dimen name="row_height">104.0dip</dimen>
+    <dimen name="row_logo_h">58.0dip</dimen>
+    <dimen name="row_logo_w">84.0dip</dimen>
+    <dimen name="row_num_w">52.0dip</dimen>
+</resources>

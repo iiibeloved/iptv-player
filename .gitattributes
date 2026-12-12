@@ -1,0 +1,21 @@
+# 必须由 shell / apktool 处理的文件强制 LF（GitHub Actions 运行在 Linux）
+*.sh text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.smali text eol=lf
+*.xml text eol=lf
+apktool.yml text eol=lf
+
+# 二进制资源不做换行转换
+*.so binary
+*.png binary
+*.jpg binary
+*.webp binary
+*.jar binary
+*.zip binary
+*.apk binary
+*.dex binary
+*.ogg binary
+*.mp3 binary
+*.mp4 binary
+*.ico binary
